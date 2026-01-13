@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Second Agricultural Revolution — Drag & Drop</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121a2b;
+      --panel2: #0f1626;
+      --text: #e9eefc;
+      --muted: #a9b6df;
+      --border: rgba(233,238,252,.12);
+      --good: #2ecc71;
+      --bad: #ff5c5c;
+      --warn: #ffcc66;
+      --shadow: 0 12px 28px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(64,93,255,.25), transparent 55%),
+                  radial-gradient(900px 600px at 90% 30%, rgba(46,204,113,.18), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    header {
+      max-width: 1100px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      letter-spacing: .2px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.35;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: rgba(18,26,43,.75);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.03), transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .92rem;
+    }
+    .tab[aria-selected="true"] {
+      border-color: rgba(64,93,255,.55);
+      background: rgba(64,93,255,.18);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button.ctrl {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .9rem;
+    }
+    button.ctrl:hover { background: rgba(255,255,255,.06); }
+    button.ctrl:active { transform: translateY(1px); }
+
+    .pill {
+      font-size: .85rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.12);
+      white-space: nowrap;
+    }
+
+    .content {
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 940px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: rgba(15,22,38,.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .hint {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.35;
+    }
+
+    .cardbank {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .cardbank { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 10px;
+      background: rgba(255,255,255,.03);
+      cursor: grab;
+      user-select: none;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .card:active { cursor: grabbing; }
+    .card.dragging { opacity: .55; border-color: rgba(255,255,255,.25); }
+
+    .tag {
+      font-size: .78rem;
+      color: rgba(233,238,252,.85);
+      background: rgba(64,93,255,.16);
+      border: 1px solid rgba(64,93,255,.28);
+      padding: 4px 8px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+      line-height: 1;
+    }
+
+    .text {
+      font-size: .92rem;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .bins {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 700px) {
+      .bins { grid-template-columns: 1fr; }
+    }
+
+    .bin {
+      border: 1px dashed rgba(233,238,252,.22);
+      border-radius: var(--radius);
+      padding: 10px;
+      min-height: 96px;
+      background: rgba(0,0,0,.12);
+    }
+
+    .bin-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .bin-title {
+      font-weight: 800;
+      font-size: .95rem;
+    }
+
+    .bin-sub {
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .dropzone {
+      display: grid;
+      gap: 8px;
+      min-height: 50px;
+      padding: 2px;
+    }
+
+    .bin.over {
+      outline: 2px solid rgba(64,93,255,.35);
+      border-color: rgba(64,93,255,.55);
+    }
+
+    .placed {
+      border-style: solid;
+      cursor: grab;
+    }
+
+    .status {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.12);
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.35;
+    }
+
+    .status strong { color: var(--text); }
+
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .warn { color: var(--warn); }
+
+    .sr-only {
+      position:absolute;
+      width:1px;height:1px;
+      padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);
+      border:0;
+    }
+
+    /* Click-to-move helper */
+    .selected {
+      outline: 2px solid rgba(255,204,102,.7);
+      border-color: rgba(255,204,102,.85);
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>Second Agricultural Revolution — Drag & Drop Matching</h1>
+  <div class="sub">
+    Two modes: <strong>Innovation → What it replaced</strong> and <strong>Innovation → Effects</strong>.
+    Drag cards into bins (or tap a card then tap a bin on mobile).
+  </div>
+</header>
+
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="tabs" role="tablist" aria-label="Activity modes">
+      <button class="tab" id="tab-replaced" role="tab" aria-selected="true" aria-controls="panel-replaced">1) Innovation → Replaced</button>
+      <button class="tab" id="tab-effects" role="tab" aria-selected="false" aria-controls="panel-effects">2) Innovation → Effects</button>
+    </div>
+    <div class="controls">
+      <button class="ctrl" id="btn-shuffle" type="button">Shuffle</button>
+      <button class="ctrl" id="btn-reset" type="button">Reset</button>
+      <button class="ctrl" id="btn-check" type="button">Check</button>
+      <button class="ctrl" id="btn-show" type="button">Show Answers</button>
+      <span class="pill" id="pill-progress">0 placed</span>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="status" id="status">
+      Drag cards into the correct bins. Use <strong>Check</strong> to score your matches.
+    </div>
+
+    <!-- Panel 1: Replaced -->
+    <section id="panel-replaced" role="tabpanel" aria-labelledby="tab-replaced">
+      <div class="grid">
+        <div class="panel">
+          <h2>Cards to Place</h2>
+          <p class="hint">These are “What it replaced” statements. Put each into the bin for the correct innovation.</p>
+          <div class="cardbank" id="bank-replaced" aria-label="Card bank (replaced)"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Innovation Bins</h2>
+          <p class="hint">Each bin represents an innovation/new practice. Drop the “replaced” card that best matches.</p>
+          <div class="bins" id="bins-replaced"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Effects -->
+    <section id="panel-effects" role="tabpanel" aria-labelledby="tab-effects" hidden>
+      <div class="grid">
+        <div class="panel">
+          <h2>Cards to Place</h2>
+          <p class="hint">These are effects/impacts. Most innovations have <strong>multiple</strong> correct effects.</p>
+          <div class="cardbank" id="bank-effects" aria-label="Card bank (effects)"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Innovation Bins</h2>
+          <p class="hint">Drop each effect into <em>every</em> innovation bin it belongs to (multi-match).</p>
+          <div class="bins" id="bins-effects"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // -----------------------------
+  // Data
+  // -----------------------------
+  const INNOVATIONS = [
+    { id: "seed_drill", name: "Seed Drill" },
+    { id: "steel_plow", name: "Iron / Steel Plow" },
+    { id: "reaper", name: "Mechanical Reaper" },
+    { id: "tractor", name: "Tractor" },
+    { id: "transport", name: "Railroads & Shipping Canals" },
+    { id: "rotation", name: "Crop Rotation (Four-Field)" },
+    { id: "enclosure", name: "Enclosure Movement" },
+    { id: "fertilizers", name: "Early Fertilizers & Soil Science" },
+  ];
+
+  // Replaced cards: one correct bin each
+  const REPLACED_CARDS = [
+    { id: "rep_hand_scatter", text: "Hand scattering (broadcasting) of seeds", correct: "seed_drill" },
+    { id: "rep_wood_plow", text: "Wooden plows that broke or struggled in heavy soils", correct: "steel_plow" },
+    { id: "rep_scythes", text: "Harvesting grain by hand with scythes/sickles", correct: "reaper" },
+    { id: "rep_animals_only", text: "Animal-powered farm labor as the main source of power", correct: "tractor" },
+    { id: "rep_local_markets", text: "Local markets + slow wagon transport for farm goods", correct: "transport" },
+    { id: "rep_fallow", text: "Leaving land fallow to restore soil fertility", correct: "rotation" },
+    { id: "rep_open_field", text: "Open-field/commons farming with shared village fields", correct: "enclosure" },
+    { id: "rep_soil_exhaust", text: "Reliance on natural soil exhaustion cycles (little soil chemistry)", correct: "fertilizers" },
+  ];
+
+  // Effects cards: can belong to multiple innovations (multi-match)
+  const EFFECT_CARDS = [
+    { id: "eff_yields", text: "Increased crop yields / productivity", correct: ["seed_drill","steel_plow","reaper","tractor","rotation","fertilizers","transport"] },
+    { id: "eff_less_labor", text: "Reduced need for farm labor (labor-saving)", correct: ["reaper","tractor","enclosure"] },
+    { id: "eff_population", text: "Population growth (more reliable food supply)", correct: ["seed_drill","rotation","transport","fertilizers","steel_plow","reaper","tractor"] },
+    { id: "eff_urbanization", text: "Urbanization / rural-to-urban migration", correct: ["reaper","tractor","enclosure"] },
+    { id: "eff_expand_land", text: "Expansion of farmland into new regions (frontier/praries)", correct: ["steel_plow","tractor","transport","enclosure"] },
+    { id: "eff_commercial", text: "Shift from subsistence to commercial agriculture / cash crops", correct: ["transport","enclosure","tractor","steel_plow"] },
+    { id: "eff_fast_market", text: "Faster transport of food to markets", correct: ["transport"] },
+    { id: "eff_specialization", text: "Regional specialization of crops (market integration)", correct: ["transport"] },
+    { id: "eff_farm_consolidation", text: "Consolidation into larger farms (economies of scale)", correct: ["enclosure","tractor"] },
+    { id: "eff_food_security", text: "Greater food security (fewer shortages in connected markets)", correct: ["transport","rotation","seed_drill","fertilizers"] },
+    { id: "eff_soil_depletion", text: "Soil changes over time (depletion/management pressures)", correct: ["steel_plow","tractor","fertilizers"] },
+    { id: "eff_runoff", text: "Environmental pollution risks (nutrient runoff/contamination)", correct: ["fertilizers"] },
+  ];
+
+  // -----------------------------
+  // State
+  // -----------------------------
+  const state = {
+    mode: "replaced", // "replaced" | "effects"
+    // placed[mode][innovationId] = array of cardIds
+    placed: {
+      replaced: Object.fromEntries(INNOVATIONS.map(i => [i.id, []])),
+      effects: Object.fromEntries(INNOVATIONS.map(i => [i.id, []])),
+    },
+    selectedCardId: null, // click-to-move support
+  };
+
+  // -----------------------------
+  // Helpers
+  // -----------------------------
+  function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") node.className = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else if (k === "dataset") Object.assign(node.dataset, v);
+      else if (k === "text") node.textContent = v;
+      else node.setAttribute(k, v);
+    }
+    children.forEach(c => node.appendChild(c));
+    return node;
+  }
+
+  function currentCards() {
+    return state.mode === "replaced" ? REPLACED_CARDS : EFFECT_CARDS;
+  }
+
+  function bankEl() {
+    return document.getElementById(state.mode === "replaced" ? "bank-replaced" : "bank-effects");
+  }
+
+  function binsEl() {
+    return document.getElementById(state.mode === "replaced" ? "bins-replaced" : "bins-effects");
+  }
+
+  function otherBankEl() {
+    return document.getElementById(state.mode === "replaced" ? "bank-effects" : "bank-replaced");
+  }
+
+  function setStatus(html, tone=null) {
+    const status = document.getElementById("status");
+    status.innerHTML = html;
+    status.classList.remove("good","bad","warn");
+    if (tone) status.classList.add(tone);
+  }
+
+  function updateProgressPill() {
+    const totalPlaced = Object.values(state.placed[state.mode]).reduce((sum, arr) => sum + arr.length, 0);
+    document.getElementById("pill-progress").textContent = `${totalPlaced} placed`;
+  }
+
+  function allPlacedCardIds(mode) {
+    const bins = state.placed[mode];
+    const ids = [];
+    for (const arr of Object.values(bins)) ids.push(...arr);
+    return ids;
+  }
+
+  function cardById(cardId) {
+    return currentCards().find(c => c.id === cardId) || null;
+  }
+
+  // -----------------------------
+  // Rendering
+  // -----------------------------
+  function renderBins() {
+    const container = binsEl();
+    container.innerHTML = "";
+
+    INNOVATIONS.forEach(inv => {
+      const zone = el("div", {
+        class: "bin",
+        dataset: { bin: inv.id },
+      });
+
+      const header = el("div", { class: "bin-header" }, [
+        el("div", { class: "bin-title", text: inv.name }),
+        el("div", { class: "bin-sub", text: state.mode === "replaced" ? "Drop 1 card" : "Drop multiple cards" }),
+      ]);
+
+      const dropzone = el("div", { class: "dropzone", dataset: { dropzone: inv.id } });
+
+      // Drag events
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("over");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("over");
+        const cardId = e.dataTransfer.getData("text/plain");
+        if (!cardId) return;
+        placeCard(cardId, inv.id);
+      });
+
+      // Click-to-move support on mobile
+      zone.addEventListener("click", () => {
+        if (!state.selectedCardId) return;
+        placeCard(state.selectedCardId, inv.id);
+        state.selectedCardId = null;
+        render();
+      });
+
+      zone.appendChild(header);
+      zone.appendChild(dropzone);
+      container.appendChild(zone);
+    });
+  }
+
+  function renderBank() {
+    const bank = bankEl();
+    bank.innerHTML = "";
+
+    const cards = currentCards();
+    const placed = new Set(allPlacedCardIds(state.mode));
+    const remaining = cards.filter(c => !placed.has(c.id));
+
+    remaining.forEach(c => bank.appendChild(renderCard(c, { inBank: true })));
+  }
+
+  function renderPlaced() {
+    // Fill each bin with its placed cards
+    INNOVATIONS.forEach(inv => {
+      const dz = document.querySelector(`[data-dropzone="${inv.id}"]`);
+      if (!dz) return;
+      dz.innerHTML = "";
+
+      const placedIds = state.placed[state.mode][inv.id];
+      placedIds.forEach(cardId => {
+        const c = currentCards().find(x => x.id === cardId);
+        if (!c) return;
+        dz.appendChild(renderCard(c, { inBank: false, binId: inv.id }));
+      });
+    });
+  }
+
+  function renderCard(card, { inBank, binId=null }) {
+    const tagText = state.mode === "replaced" ? "Replaced" : "Effect";
+
+    const node = el("div", {
+      class: `card ${inBank ? "" : "placed"}`,
+      draggable: "true",
+      dataset: { card: card.id },
+    }, [
+      el("div", { class: "tag", text: tagText }),
+      el("div", { class: "text", text: card.text })
+    ]);
+
+    node.addEventListener("dragstart", (e) => {
+      node.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", card.id);
+      e.dataTransfer.effectAllowed = "move";
+    });
+    node.addEventListener("dragend", () => node.classList.remove("dragging"));
+
+    // Click-to-select for mobile / no-drag situations
+    node.addEventListener("click", (e) => {
+      e.stopPropagation();
+      // If it's in a bin, clicking removes it back to bank
+      if (!inBank && binId) {
+        removeCard(card.id, binId);
+        render();
+        return;
+      }
+      // If it's in bank, select it
+      state.selectedCardId = card.id;
+      document.querySelectorAll(".card").forEach(x => x.classList.remove("selected"));
+      node.classList.add("selected");
+      setStatus(`Selected: <strong>${escapeHtml(card.text)}</strong><br><span class="warn">Tap an innovation bin to place it. Tap a placed card to remove it.</span>`, "warn");
+    });
+
+    return node;
+  }
+
+  function escapeHtml(str) {
+    return str.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  }
+
+  function render() {
+    renderBins();
+    renderBank();
+    renderPlaced();
+    updateProgressPill();
+  }
+
+  // -----------------------------
+  // Placement logic
+  // -----------------------------
+  function removeFromAllBins(cardId) {
+    // In replaced mode, a card can only be in one bin.
+    // In effects mode, a card can be in multiple bins — so we DON'T remove from all.
+    if (state.mode === "replaced") {
+      for (const inv of INNOVATIONS) {
+        state.placed.replaced[inv.id] = state.placed.replaced[inv.id].filter(id => id !== cardId);
+      }
+    }
+  }
+
+  function placeCard(cardId, binId) {
+    if (state.mode === "replaced") {
+      // One-to-one: each bin can only have 1 card
+      removeFromAllBins(cardId);
+      state.placed.replaced[binId] = [cardId];
+      setStatus("Placed. Keep going!", null);
+      state.selectedCardId = null;
+      render();
+      return;
+    }
+
+    // Effects mode: can belong in multiple bins; but avoid duplicates in same bin
+    const arr = state.placed.effects[binId];
+    if (!arr.includes(cardId)) arr.push(cardId);
+    setStatus("Placed. (In Effects mode, some cards belong in multiple bins.)", null);
+    state.selectedCardId = null;
+    render();
+  }
+
+  function removeCard(cardId, binId) {
+    const arr = state.placed[state.mode][binId];
+    state.placed[state.mode][binId] = arr.filter(id => id !== cardId);
+    setStatus("Removed. You can place it somewhere else.", null);
+  }
+
+  // -----------------------------
+  // Scoring
+  // -----------------------------
+  function checkAnswers() {
+    if (state.mode === "replaced") {
+      let correct = 0;
+      let total = INNOVATIONS.length;
+
+      INNOVATIONS.forEach(inv => {
+        const placed = state.placed.replaced[inv.id][0] || null;
+        const correctCard = REPLACED_CARDS.find(c => c.correct === inv.id)?.id || null;
+        if (placed && placed === correctCard) correct++;
+      });
+
+      const pct = Math.round((correct / total) * 100);
+      const tone = pct >= 80 ? "good" : pct >= 50 ? "warn" : "bad";
+      setStatus(`Replaced Match Score: <strong>${correct}/${total}</strong> (${pct}%)`, tone);
+      return;
+    }
+
+    // Effects mode: score each placed effect in each bin as correct/incorrect
+    let correct = 0, incorrect = 0;
+
+    INNOVATIONS.forEach(inv => {
+      const placedIds = state.placed.effects[inv.id];
+      placedIds.forEach(id => {
+        const card = EFFECT_CARDS.find(c => c.id === id);
+        if (!card) return;
+        if (card.correct.includes(inv.id)) correct++;
+        else incorrect++;
+      });
+    });
+
+    const total = correct + incorrect;
+    if (total === 0) {
+      setStatus(`Place some effects first, then check your answers.`, "warn");
+      return;
+    }
+    const pct = Math.round((correct / total) * 100);
+    const tone = pct >= 80 ? "good" : pct >= 50 ? "warn" : "bad";
+    setStatus(`Effects Placement Accuracy: <strong>${correct}/${total}</strong> correct (${pct}%). <span class="sub">(Incorrect placements: ${incorrect})</span>`, tone);
+  }
+
+  function showAnswers() {
+    // Clear current placements then fill with correct placements
+    if (state.mode === "replaced") {
+      state.placed.replaced = Object.fromEntries(INNOVATIONS.map(i => [i.id, []]));
+      REPLACED_CARDS.forEach(c => { state.placed.replaced[c.correct] = [c.id]; });
+      setStatus("Answers revealed for Innovation → Replaced. Tap a placed card to remove it and try again.", "warn");
+      render();
+      return;
+    }
+
+    state.placed.effects = Object.fromEntries(INNOVATIONS.map(i => [i.id, []]));
+    EFFECT_CARDS.forEach(c => {
+      c.correct.forEach(binId => state.placed.effects[binId].push(c.id));
+    });
+    setStatus("Answers revealed for Innovation → Effects. Tap a placed card to remove it and try again.", "warn");
+    render();
+  }
+
+  function resetMode() {
+    state.placed[state.mode] = Object.fromEntries(INNOVATIONS.map(i => [i.id, []]));
+    state.selectedCardId = null;
+    setStatus("Reset complete. Drag cards into bins to begin.", null);
+    render();
+  }
+
+  function shuffleMode() {
+    // Shuffling just rearranges the bank order by re-rendering with shuffled lists
+    // We'll implement by shuffling the underlying card arrays in-place copies.
+    if (state.mode === "replaced") {
+      REPLACED_CARDS.splice(0, REPLACED_CARDS.length, ...shuffleArray(REPLACED_CARDS));
+    } else {
+      EFFECT_CARDS.splice(0, EFFECT_CARDS.length, ...shuffleArray(EFFECT_CARDS));
+    }
+    setStatus("Shuffled!", null);
+    render();
+  }
+
+  // -----------------------------
+  // Tabs / Mode Switching
+  // -----------------------------
+  function setMode(mode) {
+    state.mode = mode;
+    state.selectedCardId = null;
+
+    const tabReplaced = document.getElementById("tab-replaced");
+    const tabEffects = document.getElementById("tab-effects");
+    const panelReplaced = document.getElementById("panel-replaced");
+    const panelEffects = document.getElementById("panel-effects");
+
+    if (mode === "replaced") {
+      tabReplaced.setAttribute("aria-selected", "true");
+      tabEffects.setAttribute("aria-selected", "false");
+      panelReplaced.hidden = false;
+      panelEffects.hidden = true;
+      setStatus("Mode: <strong>Innovation → Replaced</strong>. Put each ‘replaced’ card into the correct innovation bin.", null);
+    } else {
+      tabReplaced.setAttribute("aria-selected", "false");
+      tabEffects.setAttribute("aria-selected", "true");
+      panelReplaced.hidden = true;
+      panelEffects.hidden = false;
+      setStatus("Mode: <strong>Innovation → Effects</strong>. Effects can belong in multiple bins.", null);
+    }
+    render();
+  }
+
+  // -----------------------------
+  // Wire up controls
+  // -----------------------------
+  document.getElementById("tab-replaced").addEventListener("click", () => setMode("replaced"));
+  document.getElementById("tab-effects").addEventListener("click", () => setMode("effects"));
+
+  document.getElementById("btn-check").addEventListener("click", checkAnswers);
+  document.getElementById("btn-show").addEventListener("click", showAnswers);
+  document.getElementById("btn-reset").addEventListener("click", resetMode);
+  document.getElementById("btn-shuffle").addEventListener("click", shuffleMode);
+
+  // Clicking outside cards clears selection
+  document.addEventListener("click", () => {
+    state.selectedCardId = null;
+    document.querySelectorAll(".card").forEach(x => x.classList.remove("selected"));
+  });
+
+  // -----------------------------
+  // Init
+  // -----------------------------
+  setMode("replaced");
+</script>
+</body>
+</html>
